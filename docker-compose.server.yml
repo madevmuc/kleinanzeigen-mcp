@@ -25,6 +25,9 @@ services:
       
       # Authentication (enforced by the app on /sse, /messages and /openapi.json)
       MCP_API_KEY: ${MCP_API_KEY}
+
+      # Adresse, unter der der Server erreichbar ist (Anfang der Links zu den HTML-Tabellen), z. B. http://192.0.2.10:55122
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
     ports:
       - "${MCP_PORT:-55122}:8000"  # Expose for reverse proxy
     restart: unless-stopped

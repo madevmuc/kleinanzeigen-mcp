@@ -1,15 +1,20 @@
 #!/bin/sh
-# Läuft auf dem Mac: überträgt kleinanzeigen-mcp-setup.sh und die eigene Erweiterung (Ordner kleinanzeigen-overlay)
-# per Standardeingabe aufs NAS (kein Längenlimit für Befehlszeilen) und führt das Skript dort mit sudo aus.
+# Installiert den Server aus diesem Repo auf einem NAS/Server mit Docker.
+# Aufruf (aus beliebigem Ordner):
+#   NAS_HOST=benutzer@adresse sh deploy/kleinanzeigen-mcp-installieren.sh
+# NAS_HOST: Benutzer mit sudo-Recht und Adresse des Zielrechners, z. B. admin@192.0.2.10
+# Schickt den aktuellen Stand dieses Ordners (auch uncommittete Änderungen) per ssh und startet deploy/kleinanzeigen-mcp-setup.sh dort mit sudo.
 # Fragt einmal das SSH-Passwort (die Verbindung wird wiederverwendet) und danach das sudo-Passwort.
 set -eu
 DIR=$(cd "$(dirname "$0")" && pwd)
-# Ziel: NAS_HOST=benutzer@adresse (z. B. admin@192.0.2.10), Benutzer mit sudo-Recht
+ROOT=$(cd "$DIR/.." && pwd)
 HOST="${NAS_HOST:?Bitte NAS_HOST=benutzer@adresse setzen}"
 SOCK="/tmp/kleinanzeigen-ssh-$$"
 SSHO="-o ControlMaster=auto -o ControlPath=$SOCK -o ControlPersist=120"
 trap 'ssh -o ControlPath="$SOCK" -O exit "$HOST" >/dev/null 2>&1 || true' EXIT
-COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata --exclude=__pycache__ -czf - -C "$DIR/kleinanzeigen-overlay" . \
-  | ssh $SSHO "$HOST" 'cat > /tmp/kleinanzeigen-overlay.tgz'
+TARX=""
+tar --help 2>&1 | grep -q no-mac-metadata && TARX="--no-xattrs --no-mac-metadata"
+COPYFILE_DISABLE=1 tar $TARX --exclude=.git --exclude=__pycache__ --exclude=./deploy -czf - -C "$ROOT" . \
+  | ssh $SSHO "$HOST" 'cat > /tmp/kleinanzeigen-src.tgz'
 ssh $SSHO "$HOST" 'cat > /tmp/kleinanzeigen-mcp-setup.sh' < "$DIR/kleinanzeigen-mcp-setup.sh"
 ssh -t $SSHO "$HOST" "sudo env NAS_IP=${HOST#*@} sh /tmp/kleinanzeigen-mcp-setup.sh"

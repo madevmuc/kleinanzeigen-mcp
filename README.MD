@@ -1,5 +1,7 @@
 # Kleinanzeigen MCP Server
 
+> Dieser Stand enthält eine eigene Erweiterung (Kategorie-Filter, Datum/Alter, Ergebnistabellen als Markdown/HTML): siehe [ERWEITERUNG.md](ERWEITERUNG.md).
+
 <div align="center">
   <h3 align="center">MCP Server for eBay Kleinanzeigen</h3>
 

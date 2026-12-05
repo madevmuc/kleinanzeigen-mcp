@@ -1,9 +1,9 @@
 #!/bin/sh
 # Installiert den Kleinanzeigen-MCP-Server (Sprayer115/ebay-kleinanzeigen-api-mcp) als Docker-Dienst auf dem NAS.
-# Läuft als root auf dem NAS: sudo sh /tmp/kleinanzeigen-mcp-setup.sh
+# Läuft als root auf dem NAS, normalerweise über deploy/kleinanzeigen-mcp-installieren.sh (setzt NAS_IP und liefert das Paket /tmp/kleinanzeigen-src.tgz)
 #
 # Was es tut:
-#  1. lädt den Quellcode in der geprüften Fassung (festes Commit aus Pull Request 1 des Projekts) nach /volume1/docker/kleinanzeigen-mcp/src
+#  1. entpackt den mitgeschickten Stand dieses Repos nach /volume1/docker/kleinanzeigen-mcp/src
 #  2. legt beim ersten Lauf einen API-Schlüssel an (/volume1/docker/kleinanzeigen-mcp/.env, nur root lesbar)
 #  3. schreibt eine eigene Compose-Datei (Port 8765, 1,5 GB Speichergrenze, Neustart automatisch)
 #  4. baut das Image (dauert beim ersten Mal einige Minuten, lädt Chromium) und startet den Dienst
@@ -11,11 +11,8 @@
 # Wiederholbar. Druckt den Schlüssel nie.
 set -eu
 
-# Basis: Pull Request 1 (lltodoll, offen, nicht gemergt): neues Suchseiten-Markup + libatomic1 + mcp<2; Diff gegen 32d1f7d am 5.12. gelesen
-# Darauf eigene Erweiterung (Overlay, kommt vom Mac-Skript als /tmp/kleinanzeigen-overlay.tgz): Kategorie- und Zusatzfilter,
-# Tools list_categories und get_category_filters.
-REPO=lltodoll/ebay-kleinanzeigen-api-mcp
-COMMIT=5887726318ab37961b6ff5b4cf7c76d507ad6361
+# Der Stand dieses Repos enthält bereits die Korrekturen aus Pull Request 1 (lltodoll: neues Suchseiten-Markup, libatomic1, mcp<2)
+# und die eigene Erweiterung (Kategorie-Filter, Datum/Alter, Tabellen).
 BASE=/volume1/docker/kleinanzeigen-mcp
 PORT=8765
 NAS_IP="${NAS_IP:?FEHLER: NAS_IP fehlt (bitte über kleinanzeigen-mcp-installieren.sh starten)}"
@@ -24,25 +21,22 @@ NAME=kleinanzeigen-mcp
 [ "$(id -u)" -eq 0 ] || { echo "FEHLER: bitte mit sudo ausführen"; exit 1; }
 command -v docker >/dev/null || { echo "FEHLER: docker fehlt"; exit 1; }
 
-echo "== 1/5 Quellcode ($COMMIT)"
+echo "== 1/5 Quellcode"
+[ -f /tmp/kleinanzeigen-src.tgz ] || { echo "FEHLER: /tmp/kleinanzeigen-src.tgz fehlt (bitte über kleinanzeigen-mcp-installieren.sh starten)"; exit 1; }
 mkdir -p "$BASE"
 rm -rf "$BASE/src.neu" && mkdir -p "$BASE/src.neu"
-curl -fsSL "https://codeload.github.com/$REPO/tar.gz/$COMMIT" | tar xz -C "$BASE/src.neu" --strip-components=1
-[ -f "$BASE/src.neu/Dockerfile.mcp" ] || { echo "FEHLER: Download unvollständig"; exit 1; }
+tar xzf /tmp/kleinanzeigen-src.tgz -C "$BASE/src.neu"
+[ -f "$BASE/src.neu/Dockerfile.mcp" ] || { echo "FEHLER: Paket unvollständig"; exit 1; }
 rm -rf "$BASE/src" && mv "$BASE/src.neu" "$BASE/src"
 
-# Prüfung, dass die Korrekturen im geladenen Stand stecken (mcp<2, libatomic1 in beiden Stufen, neues Such-Markup)
+# Prüfung, dass die Korrekturen und die Erweiterung im Paket stecken
 grep -q 'mcp>=1.1.2,<2' "$BASE/src/pyproject.toml" || { echo "FEHLER: mcp-Pin fehlt"; exit 1; }
 [ "$(grep -c libatomic1 "$BASE/src/Dockerfile.mcp")" = 2 ] || { echo "FEHLER: libatomic1 nicht in beiden Stufen"; exit 1; }
 grep -q 'article\[data-adid\]' "$BASE/src/src/kleinanzeigen_mcp/client.py" || { echo "FEHLER: neues Such-Markup fehlt"; exit 1; }
-
-# Eigene Erweiterung darüberlegen (Filter je Kategorie)
-[ -f /tmp/kleinanzeigen-overlay.tgz ] || { echo "FEHLER: /tmp/kleinanzeigen-overlay.tgz fehlt (bitte über kleinanzeigen-mcp-installieren.sh starten)"; exit 1; }
-tar xzf /tmp/kleinanzeigen-overlay.tgz -C "$BASE/src"
-grep -q 'FILTER_OVERLAY v2' "$BASE/src/src/kleinanzeigen_mcp/client.py" || { echo "FEHLER: Overlay nicht angewendet"; exit 1; }
-grep -q 'FILTER_OVERLAY v2' "$BASE/src/src/kleinanzeigen_mcp/tools/listings.py" || { echo "FEHLER: Overlay (Tools) nicht angewendet"; exit 1; }
-[ -f "$BASE/src/src/kleinanzeigen_mcp/enrich.py" ] && [ -f "$BASE/src/src/kleinanzeigen_mcp/webtable.py" ] || { echo "FEHLER: Overlay (enrich/webtable) nicht angewendet"; exit 1; }
-echo "Overlay (Filter je Kategorie, Datum/Alter, Tabellen) angewendet."
+grep -q 'FILTER_OVERLAY v2' "$BASE/src/src/kleinanzeigen_mcp/client.py" || { echo "FEHLER: Erweiterung fehlt (client)"; exit 1; }
+grep -q 'FILTER_OVERLAY v2' "$BASE/src/src/kleinanzeigen_mcp/tools/listings.py" || { echo "FEHLER: Erweiterung fehlt (Tools)"; exit 1; }
+[ -f "$BASE/src/src/kleinanzeigen_mcp/enrich.py" ] && [ -f "$BASE/src/src/kleinanzeigen_mcp/webtable.py" ] || { echo "FEHLER: Erweiterung fehlt (enrich/webtable)"; exit 1; }
+echo "Stand entpackt und geprüft."
 
 echo "== 2/5 API-Schlüssel"
 if [ ! -f "$BASE/.env" ]; then
