@@ -6,8 +6,9 @@
 #
 # Ergebnis: $BASE/rauchtest.status (eine Zeile: OK|FEHLER und Zeitpunkt), $BASE/rauchtest.log (die letzten 400 Zeilen).
 # Meldung: steht in $BASE/.env eine Zeile NOTIFY_URL=<Adresse>, schickt das Skript bei jedem Wechsel zwischen OK und
-# FEHLER einen kurzen Text per HTTP-POST dorthin (z. B. ntfy oder ein Home-Assistant-Webhook). Ohne NOTIFY_URL geschieht
-# das nicht. Der Text enthält nur die fehlgeschlagenen Prüfungen, nie den API-Schlüssel.
+# FEHLER einen HTTP-POST mit JSON {"title": ..., "message": ...} dorthin (gedacht für einen Home-Assistant-Webhook, der
+# aufs Handy meldet). Ohne NOTIFY_URL geschieht das nicht. Die Nachricht enthält nur die fehlgeschlagenen Prüfungen,
+# nie den API-Schlüssel. Probemeldung: sh rauchtest.sh --test
 # Bei einem Fehler wird nach 90 Sekunden einmal wiederholt (kurzfristige Aussetzer der Webseite).
 set -u
 # Cron startet mit knappem PATH
@@ -17,6 +18,20 @@ NAME=kleinanzeigen-mcp
 LOG="$BASE/rauchtest.log"
 STATUS="$BASE/rauchtest.status"
 NOTIFY_URL=$(sed -n 's/^NOTIFY_URL=//p' "$BASE/.env" 2>/dev/null | head -1 | tr -d '\r"')
+
+json() { printf '%s' "$1" | tr '\n\r\t' '   ' | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+notify() {  # $1 Titel, $2 Text; Rückgabe 0 = gesendet
+  [ -n "$NOTIFY_URL" ] || return 2
+  curl -fsS -m 20 -H 'Content-Type: application/json' \
+    -d "{\"title\":\"$(json "$1")\",\"message\":\"$(json "$2")\"}" "$NOTIFY_URL" >/dev/null 2>&1
+}
+
+if [ "${1:-}" = "--test" ]; then
+  notify "Kleinanzeigen-MCP" "Probemeldung vom Rauchtest ($(date '+%Y-%m-%d %H:%M')). Wenn das auf dem Handy ankommt, funktioniert die Meldung." \
+    && { echo "Probemeldung gesendet."; exit 0; }
+  [ -n "$NOTIFY_URL" ] && echo "FEHLER: Senden an NOTIFY_URL fehlgeschlagen." || echo "FEHLER: In $BASE/.env steht keine NOTIFY_URL."
+  exit 1
+fi
 
 run() {
   if ! docker inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null | grep -q true; then
@@ -45,18 +60,12 @@ echo "Status: $NEW ($NOW)"
 
 if [ -n "$NOTIFY_URL" ] && [ "$NEW" != "$OLD" ]; then
   if [ "$NEW" = FEHLER ]; then
-    MSG="Kleinanzeigen-MCP: Rauchtest fehlgeschlagen ($NOW). Die Seite wurde vermutlich umgebaut. $(echo "$OUT" | grep '^FEHLER' | tr '\n' ' ')"
-    SEND=1
-  elif [ "$OLD" = FEHLER ]; then
-    MSG="Kleinanzeigen-MCP: Rauchtest wieder in Ordnung ($NOW)."
-    SEND=1
-  else
-    SEND=0   # erster Lauf mit Ergebnis OK: nichts zu melden
-  fi
-  if [ "$SEND" = 1 ]; then
-    curl -fsS -m 20 -d "$MSG" "$NOTIFY_URL" >/dev/null 2>&1 \
+    notify "Kleinanzeigen-MCP gestört" "Rauchtest fehlgeschlagen ($NOW). Die Seite wurde vermutlich umgebaut. $(echo "$OUT" | grep '^FEHLER' | tr '\n' ' ')" \
       && echo "Meldung gesendet." || echo "WARNUNG: Meldung an NOTIFY_URL ist fehlgeschlagen."
-  fi
+  elif [ "$OLD" = FEHLER ]; then
+    notify "Kleinanzeigen-MCP in Ordnung" "Rauchtest wieder in Ordnung ($NOW)." \
+      && echo "Meldung gesendet." || echo "WARNUNG: Meldung an NOTIFY_URL ist fehlgeschlagen."
+  fi   # erster Lauf mit Ergebnis OK: nichts zu melden
 fi
 
 [ "$NEW" = OK ]

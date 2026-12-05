@@ -212,7 +212,7 @@ echo "Erster Lauf jetzt ..."
 RT=$(sh "$BASE/rauchtest.sh" 2>&1) && RTOK=1 || RTOK=0
 echo "$RT"
 [ "$RTOK" = 1 ] || { echo "RAUCHTEST fehlgeschlagen"; FAIL=1; }
-grep -q '^NOTIFY_URL=' "$BASE/.env" || echo "Hinweis: Für eine Meldung bei Fehlschlag eine Zeile NOTIFY_URL=<Adresse> in $BASE/.env eintragen (HTTP-POST mit Text, z. B. ntfy oder Home-Assistant-Webhook)."
+grep -q '^NOTIFY_URL=' "$BASE/.env" || echo "Hinweis: Für eine Meldung bei Fehlschlag eine Zeile NOTIFY_URL=<Adresse> in $BASE/.env eintragen (HTTP-POST mit JSON, z. B. Home-Assistant-Webhook; einrichten mit deploy/kleinanzeigen-mcp-melden.sh)."
 if [ "$FAIL" != "0" ]; then echo "FEHLER: Mindestens ein Test ist fehlgeschlagen (siehe oben)."; exit 1; fi
 echo "== Speicher"
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' "$NAME"
