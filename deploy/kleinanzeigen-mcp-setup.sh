@@ -183,8 +183,13 @@ async def main():
     mdok = '| Alter |' in md and '|---|' in md
     print('Markdown-Tabelle erzeugt:', mdok)
     ok = ok and mdok
-    no = await _search_listings_impl(query='imac')
-    ok = ok and 'format fehlt' in no
+    no = await _search_listings_impl(query='imac', category_id=228, shipping='ja', page_count=1, enrich_limit=3)
+    stdok = '| Alter |' in no and 'format="html"' in no
+    print('Ohne format: Markdown mit Hinweis auf HTML:', stdok)
+    bad = await _search_listings_impl(query='imac', format='pdf')
+    badok = 'ungültig' in bad
+    print('Ungültiges format abgelehnt:', badok)
+    ok = ok and stdok and badok
     print('TABELLEN-TEST:', 'OK' if ok else 'FEHLGESCHLAGEN')
 asyncio.run(main())
 " 2>&1 | grep -v ' - INFO - ' | tail -10)
