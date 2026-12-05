@@ -19,8 +19,8 @@ Richte den Kleinanzeigen MCP Server in **unter 5 Minuten** ein!
 
 ```powershell
 # Repository klonen (oder ZIP herunterladen)
-git clone https://github.com/DEIN_USERNAME/ebay-kleinanzeigen-api-mcp.git
-cd ebay-kleinanzeigen-api-mcp
+git clone https://github.com/madevmuc/kleinanzeigen-mcp.git
+cd kleinanzeigen-mcp
 
 # Docker Image bauen (dauert ~2 Minuten wegen Playwright)
 docker build -t kleinanzeigen-mcp:latest -f Dockerfile.mcp .
@@ -40,7 +40,7 @@ name: custom
 displayName: Custom MCP Servers
 registry:
   kleinanzeigen:
-    description: "Search and browse listings on kleinanzeigen.de (formerly eBay Kleinanzeigen)"
+    description: "Search and browse listings on kleinanzeigen.de "
     title: "Kleinanzeigen Search"
     type: server
     dateAdded: "2025-01-20T00:00:00Z"
@@ -80,7 +80,7 @@ name: custom
 displayName: Custom MCP Servers
 registry:
   kleinanzeigen:
-    description: "Search and browse listings on kleinanzeigen.de (formerly eBay Kleinanzeigen)"
+    description: "Search and browse listings on kleinanzeigen.de "
     title: "Kleinanzeigen Search"
     type: server
     dateAdded: "2025-01-20T00:00:00Z"

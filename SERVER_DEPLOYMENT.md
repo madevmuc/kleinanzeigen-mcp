@@ -48,8 +48,8 @@ This guide explains how to deploy the Kleinanzeigen MCP Server on a remote serve
 
 ```bash
 cd /opt  # or your preferred location
-sudo git clone https://github.com/Sprayer115/ebay-kleinanzeigen-api-mcp.git
-cd ebay-kleinanzeigen-api-mcp
+sudo git clone https://github.com/madevmuc/kleinanzeigen-mcp.git
+cd kleinanzeigen-mcp
 ```
 
 ### 2. Configure Environment
@@ -333,14 +333,14 @@ docker-compose -f docker-compose.server.yml logs --tail=100 kleinanzeigen-mcp
 # Backup Let's Encrypt certificates
 sudo docker run --rm \
   -v $(pwd)/backups:/backup \
-  -v ebay-kleinanzeigen-api-mcp_traefik-letsencrypt:/data \
+  -v kleinanzeigen-mcp_traefik-letsencrypt:/data \
   alpine tar czf /backup/letsencrypt-$(date +%Y%m%d).tar.gz -C /data .
 
 # Backup monitoring data (if using)
 sudo docker run --rm \
   -v $(pwd)/backups:/backup \
-  -v ebay-kleinanzeigen-api-mcp_prometheus-data:/prometheus \
-  -v ebay-kleinanzeigen-api-mcp_grafana-data:/grafana \
+  -v kleinanzeigen-mcp_prometheus-data:/prometheus \
+  -v kleinanzeigen-mcp_grafana-data:/grafana \
   alpine tar czf /backup/monitoring-$(date +%Y%m%d).tar.gz \
     -C /prometheus . -C /grafana .
 ```
@@ -505,9 +505,8 @@ Use different middleware for different clients:
 
 ## Support
 
-- **Issues:** https://github.com/yourusername/ebay-kleinanzeigen-api-mcp/issues
-- **Discussions:** https://github.com/yourusername/ebay-kleinanzeigen-api-mcp/discussions
-- **Original Fork:** https://github.com/DanielWTE/ebay-kleinanzeigen-api
+- **Fork:** https://github.com/madevmuc/kleinanzeigen-mcp (Herkunft siehe README, Abschnitt „Herkunft und Dank“)
+- **Original:** https://github.com/DanielWTE/ebay-kleinanzeigen-api
 
 ## License
 

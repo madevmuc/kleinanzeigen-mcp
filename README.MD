@@ -1,12 +1,13 @@
 # Kleinanzeigen MCP Server
 
 > Dieser Stand enthält eine eigene Erweiterung (Kategorie-Filter, Datum/Alter, Ergebnistabellen als Markdown/HTML): siehe [ERWEITERUNG.md](ERWEITERUNG.md).
+> Woher der Code kommt und auf wem er aufbaut: siehe [Herkunft](#herkunft-und-dank).
 
 <div align="center">
-  <h3 align="center">MCP Server for eBay Kleinanzeigen</h3>
+  <h3 align="center">MCP Server for Kleinanzeigen</h3>
 
   <p align="center">
-    Connect Claude AI to eBay Kleinanzeigen - Search listings and get details through natural language.
+    Connect Claude AI to Kleinanzeigen (kleinanzeigen.de, formerly Kleinanzeigen) - Search listings and get details through natural language.
   </p>
 
   <p align="center">
@@ -26,9 +27,10 @@
 
 ---
 
-> **Note:** This is a complete rewrite of the original [DanielWTE/ebay-kleinanzeigen-api](https://github.com/DanielWTE/ebay-kleinanzeigen-api) project.  
-> Original project was a FastAPI REST API. This version is a **Model Context Protocol (MCP) server** specifically designed for Claude Desktop integration.
-> 
+> **Note:** This is a complete rewrite of the original [DanielWTE/ebay-kleinanzeigen-api](https://github.com/DanielWTE/ebay-kleinanzeigen-api) project
+> (a FastAPI REST API). This version is a **Model Context Protocol (MCP) server** specifically designed for Claude Desktop integration.
+> The marketplace is called just "Kleinanzeigen" today; the old project names still contain "ebay".
+>
 > **Key Changes:**
 > - ✅ MCP Protocol instead of REST API
 > - ✅ Direct Claude Desktop integration
@@ -115,7 +117,7 @@ See [START_HERE.md](START_HERE.md) for detailed instructions.
 
 ## 📦 What is this?
 
-An **MCP (Model Context Protocol) Server** that gives Claude AI direct access to eBay Kleinanzeigen:
+An **MCP (Model Context Protocol) Server** that gives Claude AI direct access to Kleinanzeigen:
 
 - 🔍 Search listings with filters (location, price, keywords)
 - 📄 Get complete listing details (images, seller info, specs)
@@ -189,7 +191,19 @@ docker-compose -f docker-compose.server.yml --env-file .env.server up -d
 - **[SERVER_DEPLOYMENT.md](SERVER_DEPLOYMENT.md)** - Server deployment guide (remote SSE)
 - **[DOCKER_QUICKSTART.md](DOCKER_QUICKSTART.md)** - Docker MCP Toolkit setup
 - **MCP Protocol:** <https://modelcontextprotocol.io>
-- **Issues:** <https://github.com/DanielWTE/ebay-kleinanzeigen-api/issues>
+
+## Herkunft und Dank
+
+Dieses Repo ist ein Fork und baut auf der Arbeit anderer auf. Alle Teile stehen unter der MIT-Lizenz (siehe `LICENSE`).
+
+| Schicht | Von | Was |
+|---|---|---|
+| Ursprung | [DanielWTE/ebay-kleinanzeigen-api](https://github.com/DanielWTE/ebay-kleinanzeigen-api) | die ursprüngliche REST-API für Kleinanzeigen |
+| MCP-Server | [Sprayer115/ebay-kleinanzeigen-api-mcp](https://github.com/Sprayer115/ebay-kleinanzeigen-api-mcp) | Umbau zum MCP-Server (STDIO und SSE), Docker, Deployment-Anleitungen; Basis dieses Forks |
+| Reparatur | [lltodoll](https://github.com/lltodoll), [Pull Request 1](https://github.com/Sprayer115/ebay-kleinanzeigen-api-mcp/pull/1) | Anpassung an das neue Suchseiten-Markup von Kleinanzeigen, `libatomic1` im Image, `mcp<2` |
+| Erweiterung | dieser Fork, [Pull Request 2](https://github.com/Sprayer115/ebay-kleinanzeigen-api-mcp/pull/2) | Kategorie-Filter, Datum/Alter, Auswertung von Generation/Prozessor/Grafikkarte/RAM, Ergebnistabellen (Markdown und HTML), Deploy-Skripte; Beschreibung in [ERWEITERUNG.md](ERWEITERUNG.md) |
+
+Die Git-Historie enthält die Commits der Vorgänger unverändert.
 
 ## 🔐 Privacy
 

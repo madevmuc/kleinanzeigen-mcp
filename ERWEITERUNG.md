@@ -1,15 +1,16 @@
 # Eigene Erweiterung: Kategorie-Filter und Ergebnistabellen
 
-Dieses Repo ist der Stand von Pull Request 1 (lltodoll: neues Suchseiten-Markup, `libatomic1`, `mcp<2`) plus eine Erweiterung der Suche. Die Erweiterung steckt in `src/kleinanzeigen_mcp/` (`client.py`, `enrich.py`, `webtable.py`, `server.py`, `tools/listings.py`).
+Dieses Repo ist der Stand von Pull Request 1 (lltodoll: neues Suchseiten-Markup, `libatomic1`, `mcp<2`) plus eine Erweiterung der Suche. Wer wen ergänzt hat, steht im README unter „Herkunft und Dank“. Die Erweiterung steckt in `src/kleinanzeigen_mcp/` (`client.py`, `enrich.py`, `webtable.py`, `server.py`, `tools/listings.py`).
 
 ## Was sie kann
 
 - **Filter je Kategorie:** `category_id`, `seller_type`, `ad_type`, `shipping`, `buy_now`, `attributes` (z. B. `{"notebooks.ram_s": "16gb"}`), `sort`. Gültige Kategorien liefert das Werkzeug `list_categories`, gültige Filter einer Kategorie `get_category_filters`. Ungültige Filter werden abgelehnt (Kleinanzeigen verwirft sie sonst still).
 - **Datum und Alter** je Anzeige. Anzeigen älter als 6 Monate werden ausgeblendet (`max_age_days`, Standard 183, `0` = kein Limit).
 - **Einzelabruf der Anzeigen** (`enrich`, Standard an, höchstens `enrich_limit`): Volltext, genaues Datum, Versandkosten und die Merkmale der Kategorie.
-- **Aus dem Text gelesen:** Modellgeneration, Prozessor, Grafikkarte mit Grafikspeicher, RAM. `min_ram_gb` und `min_vram_gb` filtern darauf; Anzeigen ohne Angabe bleiben als „offen“ sichtbar, mit `strict=true` fallen sie weg.
-- **Ausgabe, Pflichtparameter `format`:**
-  - `md`: Markdown-Tabelle direkt in der Antwort (für Agenten).
+- **Aus dem Text gelesen:** Modellgeneration, Prozessor, Grafikkarte mit Grafikspeicher, RAM. `min_ram_gb` und `min_vram_gb` filtern darauf; Anzeigen ohne Angabe bleiben als „offen“ sichtbar, mit `strict=true` fallen sie weg. Ein **`*`** hinter einem Wert heißt: aus dem Anzeigentext gelesen, kann falsch sein; ohne `*` hat der Verkäufer den Wert als Merkmal der Anzeige eingetragen. Die Erkennung ist bewusst vorsichtig: Höchstwerte („max. 64 GB“, „aufrüstbar bis“), Aufzählungen („64 / 96 / 128 GB“) und nackte Zahlen im Titel zählen nicht als RAM, eine Zahl wie „5600“ (DDR5-5600) ist keine Grafikkarte. Gerätespezifische Muster (Apple-Modelle, Radeon Pro 5xxx) greifen nur bei erkannten Apple-Geräten.
+- **Gesuche:** Anzeigen, die als Angebot eingestellt sind, aber ein Gesuch oder einen Ankauf meinen (Titel beginnt mit „Suche“, enthält „Ankauf“ oder „Gesuch“), werden ausgeblendet (`hide_wanted`, Standard an).
+- **Ausgabe, Parameter `format` (Standard `md`):**
+  - `md`: Markdown-Tabelle direkt in der Antwort (für Agenten). Im Servermodus weist die Antwort den Agenten darauf hin, dass es dieselbe Suche auch als HTML-Tabelle gibt.
   - `html`: Link auf eine sortier- und filterbare Tabelle (Excel-artige Spaltenfilter, Preis- und Altersfilter, Spaltenauswahl). Die Spalten ergeben sich aus den Merkmalen der Kategorie; bei Fahrrädern sind es weniger als bei Notebooks.
 
 ## Starten
@@ -37,4 +38,5 @@ Das Skript schickt den aktuellen Stand dieses Ordners per ssh, legt unter `/volu
 
 - Die HTML-Tabelle unter `GET /t/{token}` ist **ohne API-Schlüssel** abrufbar. Der Token ist zufällig, die Tabelle verfällt nach 7 Tagen, höchstens 50 liegen im Speicher. Nur im lokalen Netz anbieten oder `format=md` verwenden. `format=html` gibt es nur im SSE-Modus.
 - `get_listing_details` liefert weiterhin keine Bilder und keinen Verkäufer.
-- Ohne Tests im Repo; geprüft wurde mit echten Suchen und MCP über SSE.
+- Bei mehreren Suchwörtern verlangt Kleinanzeigen alle gleichzeitig (kein ODER). Bei 0 Treffern weist die Antwort darauf hin.
+- Tests: `tests/test_enrich.py` prüft die Textauswertung an echten Anzeigentexten aus mehreren Kategorien (ohne Netzwerk, `pytest tests/test_enrich.py`). Darüber hinaus wurde mit echten Suchen und MCP über SSE geprüft.
