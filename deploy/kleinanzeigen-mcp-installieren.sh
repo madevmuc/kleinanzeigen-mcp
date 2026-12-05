@@ -13,7 +13,10 @@ SOCK="/tmp/kleinanzeigen-ssh-$$"
 SSHO="-o ControlMaster=auto -o ControlPath=$SOCK -o ControlPersist=120"
 trap 'ssh -o ControlPath="$SOCK" -O exit "$HOST" >/dev/null 2>&1 || true' EXIT
 TARX=""
-tar --help 2>&1 | grep -q no-mac-metadata && TARX="--no-xattrs --no-mac-metadata"
+# macOS-tar: keine Erweiterungsattribute ins Paket (sonst Warnungen beim Entpacken auf dem Zielrechner); GNU-tar kennt die Optionen nicht
+for o in --no-xattrs --no-mac-metadata; do
+  tar $o -cf /dev/null /dev/null 2>/dev/null && TARX="$TARX $o"
+done
 COPYFILE_DISABLE=1 tar $TARX --exclude=.git --exclude=__pycache__ --exclude=./deploy -czf - -C "$ROOT" . \
   | ssh $SSHO "$HOST" 'cat > /tmp/kleinanzeigen-src.tgz'
 ssh $SSHO "$HOST" 'cat > /tmp/kleinanzeigen-mcp-setup.sh' < "$DIR/kleinanzeigen-mcp-setup.sh"

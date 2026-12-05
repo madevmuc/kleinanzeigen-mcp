@@ -184,7 +184,7 @@ async def main():
     print('Markdown-Tabelle erzeugt:', mdok)
     ok = ok and mdok
     no = await _search_listings_impl(query='imac', category_id=228, shipping='ja', page_count=1, enrich_limit=3)
-    stdok = '| Alter |' in no and 'format="html"' in no
+    stdok = '| Alter |' in no and 'HTML-Tabelle' in no   # (Anführungszeichen vermeiden: dieser Code steckt in einem Shell-String)
     print('Ohne format: Markdown mit Hinweis auf HTML:', stdok)
     bad = await _search_listings_impl(query='imac', format='pdf')
     badok = 'ungültig' in bad
