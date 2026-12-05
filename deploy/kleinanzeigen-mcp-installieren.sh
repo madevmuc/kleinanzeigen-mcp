@@ -20,4 +20,5 @@ done
 COPYFILE_DISABLE=1 tar $TARX --exclude=.git --exclude=__pycache__ --exclude=./deploy -czf - -C "$ROOT" . \
   | ssh $SSHO "$HOST" 'cat > /tmp/kleinanzeigen-src.tgz'
 ssh $SSHO "$HOST" 'cat > /tmp/kleinanzeigen-mcp-setup.sh' < "$DIR/kleinanzeigen-mcp-setup.sh"
+ssh $SSHO "$HOST" 'cat > /tmp/kleinanzeigen-mcp-rauchtest.sh' < "$DIR/kleinanzeigen-mcp-rauchtest.sh"
 ssh -t $SSHO "$HOST" "sudo env NAS_IP=${HOST#*@} sh /tmp/kleinanzeigen-mcp-setup.sh"

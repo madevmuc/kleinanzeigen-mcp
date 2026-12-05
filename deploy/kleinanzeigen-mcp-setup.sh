@@ -8,6 +8,7 @@
 #  3. schreibt eine eigene Compose-Datei (Port 8765, 1,5 GB Speichergrenze, Neustart automatisch)
 #  4. baut das Image (dauert beim ersten Mal einige Minuten, lädt Chromium) und startet den Dienst
 #  5. prüft: Health, Schutz ohne Schlüssel (401), Verbindung mit Schlüssel, echte Suche auf kleinanzeigen.de
+#  6. richtet einen Rauchtest ein (rauchtest.sh, 4x täglich per root-Cron, Status/Log neben der Compose-Datei) und startet ihn einmal
 # Wiederholbar. Druckt den Schlüssel nie.
 set -eu
 
@@ -36,6 +37,7 @@ grep -q 'article\[data-adid\]' "$BASE/src/src/kleinanzeigen_mcp/client.py" || { 
 grep -q 'FILTER_OVERLAY v2' "$BASE/src/src/kleinanzeigen_mcp/client.py" || { echo "FEHLER: Erweiterung fehlt (client)"; exit 1; }
 grep -q 'FILTER_OVERLAY v2' "$BASE/src/src/kleinanzeigen_mcp/tools/listings.py" || { echo "FEHLER: Erweiterung fehlt (Tools)"; exit 1; }
 [ -f "$BASE/src/src/kleinanzeigen_mcp/enrich.py" ] && [ -f "$BASE/src/src/kleinanzeigen_mcp/webtable.py" ] || { echo "FEHLER: Erweiterung fehlt (enrich/webtable)"; exit 1; }
+[ -f "$BASE/src/src/kleinanzeigen_mcp/seller.py" ] && [ -f "$BASE/src/src/kleinanzeigen_mcp/selftest.py" ] || { echo "FEHLER: Verkäufer-Auswertung oder Rauchtest fehlt im Paket"; exit 1; }
 echo "Stand entpackt und geprüft."
 
 echo "== 2/5 API-Schlüssel"
@@ -199,6 +201,18 @@ echo "$OUT" | grep -q 'TABELLEN-TEST: OK' || FAIL=1
 CODE=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/t/gibt-es-nicht" || true)
 echo "Unbekannte Tabelle /t/...: HTTP $CODE (erwartet 404)"
 [ "$CODE" = "404" ] || FAIL=1
+echo "== Rauchtest einrichten (prüft gegen die echte Webseite, 4x täglich per root-Cron)"
+[ -f /tmp/kleinanzeigen-mcp-rauchtest.sh ] || { echo "FEHLER: /tmp/kleinanzeigen-mcp-rauchtest.sh fehlt (bitte über kleinanzeigen-mcp-installieren.sh starten)"; exit 1; }
+install -m 755 /tmp/kleinanzeigen-mcp-rauchtest.sh "$BASE/rauchtest.sh"
+MARK="# kleinanzeigen-mcp-rauchtest"
+( crontab -l 2>/dev/null | grep -v -e "kleinanzeigen-mcp-rauchtest" -e "$BASE/rauchtest.sh" || true
+  echo "$MARK"; echo "23 3,9,15,21 * * * sh $BASE/rauchtest.sh >/dev/null 2>&1" ) | crontab -
+crontab -l | grep -A1 "kleinanzeigen-mcp-rauchtest"
+echo "Erster Lauf jetzt ..."
+RT=$(sh "$BASE/rauchtest.sh" 2>&1) && RTOK=1 || RTOK=0
+echo "$RT"
+[ "$RTOK" = 1 ] || { echo "RAUCHTEST fehlgeschlagen"; FAIL=1; }
+grep -q '^NOTIFY_URL=' "$BASE/.env" || echo "Hinweis: Für eine Meldung bei Fehlschlag eine Zeile NOTIFY_URL=<Adresse> in $BASE/.env eintragen (HTTP-POST mit Text, z. B. ntfy oder Home-Assistant-Webhook)."
 if [ "$FAIL" != "0" ]; then echo "FEHLER: Mindestens ein Test ist fehlgeschlagen (siehe oben)."; exit 1; fi
 echo "== Speicher"
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' "$NAME"
